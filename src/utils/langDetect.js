@@ -59,12 +59,49 @@ const KEYWORD_MAP = [
   { substrings: [".rs", "cargo"], words: ["rust"], lang: "rust" },
   { substrings: [], words: ["sql", "mysql", "postgres", "sqlite", "database query"], lang: "sql" },
   { substrings: [], words: ["html", "css", "webpage", "landing page", "web page"], lang: "html" },
-  { substrings: [".sh"], words: ["bash", "shell", "linux command"], lang: "bash" },
+  { substrings: [".sh"], words: ["bash", "shell", "shell script", "shell scripting", "linux command", "linux commands", "awk"], lang: "bash" },
   { substrings: [], words: ["swift", "ios", "xcode"], lang: "swift" },
   { substrings: [], words: ["kotlin", "android"], lang: "kotlin" },
   { substrings: [".rb"], words: ["ruby", "rails"], lang: "ruby" },
   { substrings: [".php"], words: ["php", "laravel"], lang: "php" },
-  { substrings: [".vhd"], words: ["vhdl", "entity", "architecture", "signal", "process", "fpga", "hdl"], lang: "vhdl" },
+  { substrings: [".vhd"], words: ["vhdl", "fpga", "hdl"], lang: "vhdl" },
+  // DPOS (Design Principles of Operating System; Sunny also writes
+  // "DPS") topics default to C. This entry sits AFTER every explicit
+  // language above, so "producer consumer in java" stays Java and
+  // "shell script ..." stays Bash, and BEFORE the generic VHDL hints
+  // below, whose bare "process"/"signal" words used to steal prompts
+  // like "zombie process program" into VHDL. Bare ambiguous words
+  // ("process", "thread", "scan", "priority", "signal") are
+  // deliberately NOT listed; only DPOS phrases and unambiguous topic
+  // names are.
+  {
+    substrings: [],
+    words: [
+      "dpos", "dps", "operating system", "os lab",
+      "fork", "vfork", "getpid", "getppid", "waitpid",
+      "zombie", "orphan process", "zombie process",
+      "pthread", "pthreads", "posix thread", "posix threads",
+      "semaphore", "semaphores", "mutex",
+      "producer consumer", "producer-consumer",
+      "reader writer", "readers writers", "reader-writer", "readers-writers",
+      "dining philosopher", "dining philosophers",
+      "thread synchronization", "process synchronization",
+      "critical section", "race condition",
+      "cpu scheduling", "process scheduling", "scheduling algorithm",
+      "fcfs", "sjf", "srtf", "round robin", "priority scheduling",
+      "burst time", "turnaround time",
+      "deadlock", "banker's algorithm", "bankers algorithm", "banker algorithm",
+      "page replacement", "page fault", "fifo page", "lru", "optimal page",
+      "memory allocation", "first fit", "best fit", "worst fit",
+      "disk scheduling", "sstf", "c-scan", "c scan", "scan disk", "seek time",
+      "system call", "system calls", "signal handling", "file operations",
+      "pipe program", "dup2", "exec family",
+      "inter process communication", "interprocess communication", "ipc",
+      "shared memory", "named pipe", "unix program", "linux program",
+    ],
+    lang: "c",
+  },
+  { substrings: [], words: ["entity", "architecture", "signal", "process"], lang: "vhdl" },
   // Plain C LAST among the C family: only reached when c++/c# did not match.
   { substrings: [".c"], words: ["c"], lang: "c" },
 ];

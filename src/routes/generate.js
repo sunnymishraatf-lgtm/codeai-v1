@@ -70,7 +70,7 @@ IMPORTANT:
 Generate a COMPLETE C program for: ${prompt}
 
 STRICT REQUIREMENTS:
-- Standard C (C11), compile with: gcc -std=c11
+- Standard C (C11), compile with: gcc -std=c11 -pthread
 - Include the headers actually needed (stdio.h, stdlib.h, string.h, stdbool.h, math.h as appropriate)
 - Exactly one main function: int main(void) or int main(int argc, char *argv[])
 - main must return 0 on success
@@ -80,6 +80,7 @@ STRICT REQUIREMENTS:
 - Prefer direct standard library solutions
 - No explanations
 - Return ONLY executable C code
+- DPOS / operating-system topics (fork, vfork, exec, wait, zombie/orphan process, pthread, semaphore, mutex, producer-consumer, reader-writer, dining philosophers, CPU scheduling, deadlock, Banker's algorithm, page replacement, memory allocation, disk scheduling, file operations, system calls): start with #define _POSIX_C_SOURCE 200809L when POSIX calls are used, include the POSIX headers actually needed (unistd.h, sys/types.h, sys/wait.h, pthread.h, semaphore.h, fcntl.h), demonstrate with small concrete example data built into the code, never wait for keyboard input, and always terminate (bounded items/rounds, every thread joined, every child reaped, semaphores/mutexes destroyed)
 `;
   } else if (language === "python") {
     enriched = `
@@ -96,6 +97,20 @@ STRICT REQUIREMENTS:
 - No explanations
 - Return ONLY executable Python code
 - For simple problems, generate the simplest possible solution
+`;
+  } else if (language === "bash") {
+    enriched = `
+Generate a COMPLETE Bash shell script for: ${prompt}
+
+STRICT REQUIREMENTS:
+- First line exactly: #!/bin/bash
+- No comments other than the shebang line
+- Quote variables, use meaningful variable names, handle missing arguments
+- If the script normally takes arguments, give demo defaults so it runs immediately with no input and terminates
+- Generate ONLY what is explicitly requested
+- No unrelated logic
+- No explanations
+- Return ONLY executable Bash code
 `;
   } else {
     enriched = `

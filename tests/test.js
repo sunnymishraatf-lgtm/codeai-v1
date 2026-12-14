@@ -395,6 +395,94 @@ test("no prompt anywhere -> 400, next not called", () => {
   assert.strictEqual(res.statusCode, 400);
 });
 
+console.log("\n=== DPOS Detection Tests ===");
+test("DPOS C topics detect as c", () => {
+  const prompts = [
+    "producer consumer problem using semaphore",
+    "zombie process program",
+    "orphan process program",
+    "fork and exec program",
+    "pthread program to print odd and even numbers",
+    "reader writer problem",
+    "dining philosophers problem",
+    "round robin scheduling",
+    "fcfs cpu scheduling program",
+    "sjf scheduling with burst time",
+    "banker's algorithm deadlock",
+    "page replacement fifo lru optimal",
+    "first fit best fit worst fit memory allocation",
+    "disk scheduling scan and c-scan",
+    "file operations using system calls",
+    "dpos program for mutex",
+    "dps code for semaphore",
+  ];
+  for (const p of prompts) {
+    assert.strictEqual(detectLanguage(p, null), "c", p);
+  }
+});
+test("DPOS shell scripts detect as bash", () => {
+  assert.strictEqual(detectLanguage("shell script to check palindrome", null), "bash");
+  assert.strictEqual(detectLanguage("shell scripting calculator program", null), "bash");
+  assert.strictEqual(detectLanguage("dps shell script to check prime number", null), "bash");
+  assert.strictEqual(detectLanguage("anything", "palindrome.sh"), "bash");
+});
+test("explicit language still wins over DPOS topic", () => {
+  assert.strictEqual(detectLanguage("producer consumer problem in java", null), "java");
+  assert.strictEqual(detectLanguage("producer consumer in python", null), "python");
+  assert.strictEqual(detectLanguage("round robin scheduling in c++", null), "cpp");
+  assert.strictEqual(detectLanguage("javascript producer consumer example", null), "javascript");
+});
+test("vhdl hints still work and are not stolen by DPOS", () => {
+  assert.strictEqual(detectLanguage("vhdl entity for a counter", null), "vhdl");
+  assert.strictEqual(detectLanguage("fpga process with signal", null), "vhdl");
+  assert.strictEqual(detectLanguage("binary search in c", null), "c");
+});
+
+console.log("\n=== DPOS System Prompt Tests ===");
+const { SYSTEM_PROMPT } = require("../src/utils/systemPrompt");
+test("system prompt covers DPOS topics", () => {
+  const topics = [
+    "DPOS", "Design Principles of Operating System", "Shell scripting",
+    "fork", "vfork", "zombie process", "orphan process",
+    "pthread", "semaphore", "mutex",
+    "Producer-consumer", "reader-writer", "dining philosophers",
+    "FCFS", "SJF", "SRTF", "Round Robin", "Priority scheduling",
+    "Deadlock", "Banker's algorithm",
+    "Page replacement", "FIFO", "LRU", "Optimal",
+    "First Fit", "Best Fit", "Worst Fit",
+    "Disk scheduling", "SSTF", "SCAN", "C-SCAN",
+    "File operations", "system calls",
+  ];
+  for (const t of topics) {
+    assert(SYSTEM_PROMPT.includes(t), `system prompt must mention ${t}`);
+  }
+});
+test("system prompt keeps DPOS code compilable and terminating", () => {
+  for (const s of [
+    "gcc -std=c11 -pthread",
+    "#define _POSIX_C_SOURCE 200809L",
+    "unistd.h", "sys/types.h", "sys/wait.h", "pthread.h", "semaphore.h", "fcntl.h",
+    "MUST terminate", "bounded", "every thread is joined",
+    "#!/bin/bash",
+  ]) {
+    assert(SYSTEM_PROMPT.includes(s), `system prompt must mention ${s}`);
+  }
+});
+test("system prompt keeps the original code-only contract", () => {
+  for (const s of ["RULE 1 - ZERO COMMENTS", "RULE 2 - NO EXTRA TEXT", "RULE 3 - NO MARKDOWN", "RULE 5 - JAVA CLASS NAMING"]) {
+    assert(SYSTEM_PROMPT.includes(s), `system prompt must keep ${s}`);
+  }
+});
+test("bash cleaner keeps $# and array length, strips real comments", () => {
+  const raw = "#!/bin/bash\n# demo comment\necho \"args=$#\"\narr=(1 2 3)\necho \"${#arr[@]}\" # length\n";
+  const out = cleanCode(raw, "bash");
+  assert(out.startsWith("#!/bin/bash"), "shebang kept");
+  assert(out.includes('echo "args=$#"'), "$# kept");
+  assert(out.includes('echo "${#arr[@]}"'), "array length kept");
+  assert(!out.includes("demo comment"), "comment stripped");
+  assert(!out.includes("# length"), "trailing comment stripped");
+});
+
 console.log("\n=== Concurrency Semaphore Tests ===");
 const { Semaphore } = require("../src/utils/concurrency");
 test("semaphore never exceeds max concurrent", async () => {

@@ -118,7 +118,10 @@ function stripCStyleComments(code) {
 // "...", '''...''' and """...""" literals across the whole text.
 // Triple-quoted spans are strings (docstrings, multi-line content) —
 // they are NEVER removed. A shebang line (#!...) is preserved.
-function stripHashComments(code) {
+// In Bash a # only starts a comment at the beginning of a word, so
+// $# (argument count), ${#arr[@]} (array length) and a#b are code,
+// not comments — eating them would break DPOS shell scripts.
+function stripHashComments(code, lang) {
   let out = "";
   let i = 0;
   const n = code.length;
@@ -136,7 +139,11 @@ function stripHashComments(code) {
     const ch = code[i];
 
     if (state === "code") {
-      if (ch === "#") { state = "comment"; i++; continue; }
+      if (ch === "#") {
+        const prev = i > 0 ? code[i - 1] : "\n";
+        const bashWordChar = lang === "bash" && !/[\s;&|(]/.test(prev);
+        if (!bashWordChar) { state = "comment"; i++; continue; }
+      }
       if (ch === '"' || ch === "'") {
         if (code.startsWith(ch.repeat(3), i)) {
           state = ch === '"' ? "tripleDouble" : "tripleSingle";
@@ -188,7 +195,7 @@ function removeAllComments(code, lang) {
   if (!code) return "";
 
   if (C_STYLE_LANGS.includes(lang)) return stripCStyleComments(code);
-  if (HASH_LANGS.includes(lang)) return stripHashComments(code);
+  if (HASH_LANGS.includes(lang)) return stripHashComments(code, lang);
   return code;
 }
 
