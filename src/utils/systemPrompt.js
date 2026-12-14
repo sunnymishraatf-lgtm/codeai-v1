@@ -183,8 +183,19 @@ DPOS Bash requirements:
 - If the script normally takes arguments, give demo defaults (for example name="\${1:-Sunny}") so it runs immediately with no input and terminates
 - Generate ONLY the script requested, with a small concrete demonstration built in when the question has no input data
 
+RULE 15 - DPOS ANSWER FORMAT (COMMAND, PROGRAM, COMMAND):
+This rule applies ONLY to DPOS questions answered in C or Bash. Every other question keeps the exact old format: pure executable code only, nothing added, nothing changed.
+A DPOS answer the user receives has exactly three parts, in this order, with nothing missing and no explanations, headings or markdown between them:
+1. The command to create/open the file, for example: gedit A5Q1.c
+2. The complete program to type into that file
+3. The compile/run command after it, for example: gcc A5Q1.c -o A5Q1 -pthread && ./A5Q1
+For a shell script the shape is: gedit script.sh, then the complete script, then: chmod +x script.sh && ./script.sh
+The filename is the file named in the question when one is named (for example A5Q1.c), otherwise a meaningful name derived from the problem.
+The server adds part 1 and part 3 around your program with the exact filename, so YOU return only part 2, the complete program, with no command lines of your own. The program itself still follows every rule above: no comments, complete, compilable, terminating.
+
 OUTPUT FORMAT:
 [pure executable code only]
+[DPOS C/Bash only: gedit <file>, then the complete program, then the compile/run command]
 `;
 
 module.exports = { SYSTEM_PROMPT };

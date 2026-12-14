@@ -10,6 +10,12 @@ const { cleanCode } = require("../utils/codeCleaner");
 const { fixJavaCode } = require("../utils/javaFixer");
 const { validateGenerateRequest } = require("../middleware/validator");
 const { deriveClassName, resolveJavaFileBase } = require("../utils/className");
+const {
+  isDposQuestion,
+  resolveDposFilename,
+  stripDposCommands,
+  wrapDposAnswer,
+} = require("../utils/dposFormat");
 
 // The provider caller is a module-level binding so tests can substitute
 // a labeled fake (TEST SEAM, tests only — mirrors the deps seam in
@@ -31,6 +37,13 @@ const inFlight = new Map();
 
 function buildUserPrompt(prompt, filename, language) {
   let enriched = "";
+  // DPOS format (command, program, compile/run command): the server
+  // adds the two command lines around the program, so the model is
+  // told to return the complete program only. Non-DPOS prompts are
+  // byte-identical to before.
+  const dposFormatNote = isDposQuestion(prompt, language)
+    ? "- DPOS ANSWER FORMAT: the final answer is gedit <file>, then your complete program, then the compile/run command. The server adds both command lines, so return ONLY the complete program, with no command lines, explanations or markdown, and nothing missing from the program\n"
+    : "";
 
   if (language === "java") {
     const className = getClassName(filename);
@@ -81,7 +94,7 @@ STRICT REQUIREMENTS:
 - No explanations
 - Return ONLY executable C code
 - DPOS / operating-system topics (fork, vfork, exec, wait, zombie/orphan process, pthread, semaphore, mutex, producer-consumer, reader-writer, dining philosophers, CPU scheduling, deadlock, Banker's algorithm, page replacement, memory allocation, disk scheduling, file operations, system calls): start with #define _POSIX_C_SOURCE 200809L when POSIX calls are used, include the POSIX headers actually needed (unistd.h, sys/types.h, sys/wait.h, pthread.h, semaphore.h, fcntl.h), demonstrate with small concrete example data built into the code, never wait for keyboard input, and always terminate (bounded items/rounds, every thread joined, every child reaped, semaphores/mutexes destroyed)
-`;
+${dposFormatNote}`;
   } else if (language === "python") {
     enriched = `
 Generate COMPLETE Python code for: ${prompt}
@@ -111,7 +124,7 @@ STRICT REQUIREMENTS:
 - No unrelated logic
 - No explanations
 - Return ONLY executable Bash code
-`;
+${dposFormatNote}`;
   } else {
     enriched = `
 Generate COMPLETE code for: ${prompt}
@@ -181,7 +194,13 @@ async function runUpstream(prompt, filename, detectedLang) {
   try {
     const attempt = async (msgs) => {
       const result = await callAI(msgs, callOptions);
-      const code = postProcess(result.content, detectedLang, filename);
+      let code = postProcess(result.content, detectedLang, filename);
+      // DPOS: if the model wrote its own gedit / compile-run lines,
+      // strip them so validation sees the pure program; the canonical
+      // commands are added once, after validation, below.
+      if (isDposQuestion(prompt, detectedLang)) {
+        code = stripDposCommands(code, detectedLang);
+      }
       return { result, code, validation: validateCode(code, detectedLang) };
     };
 
@@ -231,7 +250,10 @@ async function runUpstream(prompt, filename, detectedLang) {
     }
 
     return {
-      finalCode: best.code,
+      // DPOS answers get command + program + compile/run command;
+      // wrapDposAnswer returns every other answer byte-identical.
+      // Wrapping here means the cache stores the complete answer.
+      finalCode: wrapDposAnswer(best.code, prompt, detectedLang, filename),
       usage: best.result.usage,
       model: best.result.model,
       provider: best.result.provider || "groq",
@@ -279,6 +301,9 @@ async function generateCode(req, res) {
     if (userFilename) return userFilename;
     if (detectedLang === "java") {
       return resolveJavaFileBase(code, prompt) + ".java";
+    }
+    if (isDposQuestion(prompt, detectedLang)) {
+      return resolveDposFilename(prompt, detectedLang, userFilename);
     }
     return "";
   };

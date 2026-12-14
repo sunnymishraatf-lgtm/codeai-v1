@@ -483,6 +483,82 @@ test("bash cleaner keeps $# and array length, strips real comments", () => {
   assert(!out.includes("# length"), "trailing comment stripped");
 });
 
+console.log("\n=== DPOS Answer Format Tests (command, program, command) ===");
+const {
+  isDposQuestion,
+  resolveDposFilename,
+  stripDposCommands,
+  wrapDposAnswer,
+} = require("../src/utils/dposFormat");
+const DPOS_C_CODE =
+  "#define _POSIX_C_SOURCE 200809L\n#include <stdio.h>\n#include <semaphore.h>\nint main(void) { printf(\"producer consumer\\n\"); return 0; }";
+test("DPOS C answer: gedit command, full program, gcc command, in order", () => {
+  const out = wrapDposAnswer(
+    DPOS_C_CODE,
+    "producer consumer problem using semaphore in A5Q1.c",
+    "c",
+    ""
+  );
+  const lines = out.split("\n");
+  assert.strictEqual(lines[0], "gedit A5Q1.c");
+  assert.strictEqual(lines[lines.length - 1], "gcc A5Q1.c -o A5Q1 -pthread && ./A5Q1");
+  assert(out.includes(DPOS_C_CODE), "complete program in the middle, nothing missing");
+  assert(out.indexOf("gedit A5Q1.c") < out.indexOf("#include <stdio.h>"));
+  assert(out.indexOf("int main") < out.indexOf("gcc A5Q1.c"));
+});
+test("DPOS shell answer: gedit command, full script, chmod command", () => {
+  const script = "#!/bin/bash\nname=\"${1:-Sunny}\"\necho \"$name\"";
+  const out = wrapDposAnswer(script, "shell script to print a name", "bash", "");
+  const lines = out.split("\n");
+  assert.strictEqual(lines[0], "gedit PrintName.sh");
+  assert.strictEqual(lines[lines.length - 1], "chmod +x PrintName.sh && ./PrintName.sh");
+  assert(out.includes(script), "complete script in the middle");
+});
+test("user filename wins for DPOS commands", () => {
+  assert.strictEqual(
+    resolveDposFilename("zombie process program", "c", "exp4.c"),
+    "exp4.c"
+  );
+  const out = wrapDposAnswer(DPOS_C_CODE, "zombie process program", "c", "exp4.c");
+  assert(out.startsWith("gedit exp4.c\n"));
+  assert(out.endsWith("gcc exp4.c -o exp4 -pthread && ./exp4"));
+});
+test("non-DPOS answers are byte-identical (purana kuch change nahi)", () => {
+  const java = "public class BinarySearch { public static void main(String[] args) {} }";
+  assert.strictEqual(wrapDposAnswer(java, "binary search in java", "java", ""), java);
+  assert.strictEqual(
+    wrapDposAnswer(java, "producer consumer problem in java", "java", ""),
+    java,
+    "explicit Java DPOS topic stays old format"
+  );
+  const py = "def binary_search(a, x):\n    return -1";
+  assert.strictEqual(wrapDposAnswer(py, "binary search in python", "python", ""), py);
+  const c = "#include <stdio.h>\nint main(void) { return 0; }";
+  assert.strictEqual(wrapDposAnswer(c, "binary search in c", "c", ""), c);
+  assert.strictEqual(isDposQuestion("binary search in c", "c"), false);
+  assert.strictEqual(isDposQuestion("producer consumer in java", "java"), false);
+});
+test("model-written command lines are stripped, canonical ones added once", () => {
+  const messy =
+    "gedit Wrong.c\n" + DPOS_C_CODE + "\ngcc Wrong.c -o Wrong && ./Wrong";
+  assert.strictEqual(stripDposCommands(messy, "c"), DPOS_C_CODE);
+  const out = wrapDposAnswer(messy, "producer consumer using semaphore", "c", "");
+  assert.strictEqual(out.match(/gedit /g).length, 1, "exactly one gedit line");
+  assert.strictEqual(out.match(/gcc /g).length, 1, "exactly one gcc line");
+  assert(!out.includes("Wrong.c"), "model filename replaced by canonical name");
+});
+test("system prompt describes DPOS three-part format, old format otherwise", () => {
+  for (const s of [
+    "RULE 15 - DPOS ANSWER FORMAT",
+    "gedit A5Q1.c",
+    "gcc A5Q1.c -o A5Q1 -pthread && ./A5Q1",
+    "chmod +x script.sh && ./script.sh",
+    "Every other question keeps the exact old format",
+  ]) {
+    assert(SYSTEM_PROMPT.includes(s), `system prompt must mention ${s}`);
+  }
+});
+
 console.log("\n=== Concurrency Semaphore Tests ===");
 const { Semaphore } = require("../src/utils/concurrency");
 test("semaphore never exceeds max concurrent", async () => {
@@ -1270,6 +1346,61 @@ console.log(`=============================\n`);
       );
       await r2.text();
       assert.strictEqual(fake.calls(), 1);
+    });
+  });
+
+  await atest("route: DPOS C answer is command + program + gcc command, cached whole", async () => {
+    flushRouteCache();
+    const prompt = "producer consumer problem using semaphore in A5Q1.c";
+    const program =
+      "#define _POSIX_C_SOURCE 200809L\n#include <stdio.h>\n#include <semaphore.h>\nint main(void) { printf(\"ok\\n\"); return 0; }";
+    const fake = fakeProvider([program]);
+    genRouter.setCallAIForTests(fake);
+    await withRouteApp(async (base) => {
+      const r1 = await postJson(base, { prompt });
+      const body1 = await r1.text();
+      assert.strictEqual(r1.status, 200, body1.slice(0, 200));
+      assert.strictEqual(r1.headers.get("x-language"), "c");
+      assert.strictEqual(r1.headers.get("x-filename"), "A5Q1.c");
+      const lines = body1.split("\n");
+      assert.strictEqual(lines[0], "gedit A5Q1.c");
+      assert.strictEqual(lines[lines.length - 1], "gcc A5Q1.c -o A5Q1 -pthread && ./A5Q1");
+      assert(body1.includes(program), "complete program between the commands");
+      const r2 = await postJson(base, { prompt });
+      assert.strictEqual(r2.headers.get("x-cache"), "HIT");
+      assert.strictEqual(await r2.text(), body1, "cache hit serves the same complete answer");
+      assert.strictEqual(fake.calls(), 1);
+    });
+  });
+  await atest("route: DPOS shell answer is command + script + chmod command", async () => {
+    flushRouteCache();
+    const script = "#!/bin/bash\nname=\"${1:-madam}\"\necho \"$name\"";
+    const fake = fakeProvider([script]);
+    genRouter.setCallAIForTests(fake);
+    await withRouteApp(async (base) => {
+      const res = await postJson(base, { prompt: "shell script to check palindrome" });
+      const body = await res.text();
+      assert.strictEqual(res.status, 200, body.slice(0, 200));
+      assert.strictEqual(res.headers.get("x-language"), "bash");
+      const lines = body.split("\n");
+      assert.strictEqual(lines[0], "gedit Palindrome.sh");
+      assert.strictEqual(lines[lines.length - 1], "chmod +x Palindrome.sh && ./Palindrome.sh");
+      assert(body.includes(script), "complete script between the commands");
+    });
+  });
+  await atest("route: non-DPOS Java answer unchanged, no command lines added", async () => {
+    flushRouteCache();
+    const valid =
+      "public class HelloWorld {\n    public static void main(String[] args) { System.out.println(\"hi\"); }\n}";
+    const fake = fakeProvider([valid]);
+    genRouter.setCallAIForTests(fake);
+    await withRouteApp(async (base) => {
+      const res = await postJson(base, { prompt: "print hello world in java", language: "java" });
+      const body = await res.text();
+      assert.strictEqual(res.status, 200, body.slice(0, 200));
+      assert.strictEqual(body, valid, "old code-only format, byte-identical");
+      assert(!body.includes("gedit"), "no gedit line for non-DPOS");
+      assert(!body.includes("gcc"), "no gcc line for non-DPOS");
     });
   });
 

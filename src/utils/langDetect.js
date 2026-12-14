@@ -48,6 +48,38 @@ const EXTENSION_MAP = {
 // - The plain-C rule runs AFTER cpp and csharp so "c++"/"c#" win first,
 //   and \bc\b cannot match inside "c++" (the char after "c" is "+",
 //   which is handled by the earlier cpp substring rule anyway).
+// DPOS (Design Principles of Operating System; Sunny also writes
+// "DPS") topic words. Shared with src/utils/dposFormat.js so language
+// detection and the DPOS answer format can never drift apart.
+const DPOS_WORDS = [
+  "dpos", "dps", "operating system", "os lab",
+  "fork", "vfork", "getpid", "getppid", "waitpid",
+  "zombie", "orphan process", "zombie process",
+  "pthread", "pthreads", "posix thread", "posix threads",
+  "semaphore", "semaphores", "mutex",
+  "producer consumer", "producer-consumer",
+  "reader writer", "readers writers", "reader-writer", "readers-writers",
+  "dining philosopher", "dining philosophers",
+  "thread synchronization", "process synchronization",
+  "critical section", "race condition",
+  "cpu scheduling", "process scheduling", "scheduling algorithm",
+  "fcfs", "sjf", "srtf", "round robin", "priority scheduling",
+  "burst time", "turnaround time",
+  "deadlock", "banker's algorithm", "bankers algorithm", "banker algorithm",
+  "page replacement", "page fault", "fifo page", "lru", "optimal page",
+  "memory allocation", "first fit", "best fit", "worst fit",
+  "disk scheduling", "sstf", "c-scan", "c scan", "scan disk", "seek time",
+  "system call", "system calls", "signal handling", "file operations",
+  "pipe program", "dup2", "exec family",
+  "inter process communication", "interprocess communication", "ipc",
+  "shared memory", "named pipe", "unix program", "linux program",
+];
+
+const SHELL_WORDS = [
+  "bash", "shell", "shell script", "shell scripting",
+  "linux command", "linux commands", "awk",
+];
+
 const KEYWORD_MAP = [
   { substrings: [".java"], words: ["java"], lang: "java" },
   { substrings: [".py", "django", "flask", "numpy", "pandas"], words: ["python", "python3"], lang: "python" },
@@ -59,7 +91,7 @@ const KEYWORD_MAP = [
   { substrings: [".rs", "cargo"], words: ["rust"], lang: "rust" },
   { substrings: [], words: ["sql", "mysql", "postgres", "sqlite", "database query"], lang: "sql" },
   { substrings: [], words: ["html", "css", "webpage", "landing page", "web page"], lang: "html" },
-  { substrings: [".sh"], words: ["bash", "shell", "shell script", "shell scripting", "linux command", "linux commands", "awk"], lang: "bash" },
+  { substrings: [".sh"], words: SHELL_WORDS, lang: "bash" },
   { substrings: [], words: ["swift", "ios", "xcode"], lang: "swift" },
   { substrings: [], words: ["kotlin", "android"], lang: "kotlin" },
   { substrings: [".rb"], words: ["ruby", "rails"], lang: "ruby" },
@@ -74,33 +106,7 @@ const KEYWORD_MAP = [
   // ("process", "thread", "scan", "priority", "signal") are
   // deliberately NOT listed; only DPOS phrases and unambiguous topic
   // names are.
-  {
-    substrings: [],
-    words: [
-      "dpos", "dps", "operating system", "os lab",
-      "fork", "vfork", "getpid", "getppid", "waitpid",
-      "zombie", "orphan process", "zombie process",
-      "pthread", "pthreads", "posix thread", "posix threads",
-      "semaphore", "semaphores", "mutex",
-      "producer consumer", "producer-consumer",
-      "reader writer", "readers writers", "reader-writer", "readers-writers",
-      "dining philosopher", "dining philosophers",
-      "thread synchronization", "process synchronization",
-      "critical section", "race condition",
-      "cpu scheduling", "process scheduling", "scheduling algorithm",
-      "fcfs", "sjf", "srtf", "round robin", "priority scheduling",
-      "burst time", "turnaround time",
-      "deadlock", "banker's algorithm", "bankers algorithm", "banker algorithm",
-      "page replacement", "page fault", "fifo page", "lru", "optimal page",
-      "memory allocation", "first fit", "best fit", "worst fit",
-      "disk scheduling", "sstf", "c-scan", "c scan", "scan disk", "seek time",
-      "system call", "system calls", "signal handling", "file operations",
-      "pipe program", "dup2", "exec family",
-      "inter process communication", "interprocess communication", "ipc",
-      "shared memory", "named pipe", "unix program", "linux program",
-    ],
-    lang: "c",
-  },
+  { substrings: [], words: DPOS_WORDS, lang: "c" },
   { substrings: [], words: ["entity", "architecture", "signal", "process"], lang: "vhdl" },
   // Plain C LAST among the C family: only reached when c++/c# did not match.
   { substrings: [".c"], words: ["c"], lang: "c" },
@@ -160,4 +166,28 @@ function getClassName(filename) {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-module.exports = { detectLanguage, getClassName, normalizeLanguage, EXTENSION_MAP };
+function matchesAnyWord(prompt, words) {
+  const lower = (prompt || "").toLowerCase();
+  return words.some((kw) =>
+    new RegExp(`\\b${escapeRegExp(kw)}\\b`).test(lower)
+  );
+}
+
+function isDposTopic(prompt) {
+  return matchesAnyWord(prompt, DPOS_WORDS);
+}
+
+function isShellTopic(prompt) {
+  return matchesAnyWord(prompt, SHELL_WORDS);
+}
+
+module.exports = {
+  detectLanguage,
+  getClassName,
+  normalizeLanguage,
+  EXTENSION_MAP,
+  DPOS_WORDS,
+  SHELL_WORDS,
+  isDposTopic,
+  isShellTopic,
+};
