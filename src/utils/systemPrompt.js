@@ -182,6 +182,8 @@ DPOS Bash requirements:
 - Quote variables ("$name"), use meaningful variable names, handle the empty / missing argument case
 - If the script normally takes arguments, give demo defaults (for example name="\${1:-Sunny}") so it runs immediately with no input and terminates
 - Generate ONLY the script requested, with a small concrete demonstration built in when the question has no input data
+- Linux/Unix script questions are Bash, not C: when a DPOS question mentions Linux, Unix, terminal, shell or script, write a complete Bash script. Cover lab script topics properly: read input, positional parameters ($1, $#, $@), expr / $(( )) arithmetic, test / [ ] conditions, if-else, for / while / until loops, case menu, functions, string length and reverse, file and directory checks (-f, -d, -r, -w, -x), permissions, ls / cp / mv / rm / cat / wc, and grep / sed / awk when the question asks for them
+- Scripts must terminate on their own: no infinite menu loop without an exit choice, and demo defaults so ./script.sh runs immediately
 
 RULE 15 - DPOS ANSWER FORMAT (COMMAND, PROGRAM, COMMAND):
 This rule applies ONLY to DPOS questions answered in C or Bash. Every other question keeps the exact old format: pure executable code only, nothing added, nothing changed.

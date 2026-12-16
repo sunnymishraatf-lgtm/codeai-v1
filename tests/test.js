@@ -425,6 +425,12 @@ test("DPOS shell scripts detect as bash", () => {
   assert.strictEqual(detectLanguage("shell scripting calculator program", null), "bash");
   assert.strictEqual(detectLanguage("dps shell script to check prime number", null), "bash");
   assert.strictEqual(detectLanguage("anything", "palindrome.sh"), "bash");
+  assert.strictEqual(detectLanguage("linux script to check palindrome", null), "bash");
+  assert.strictEqual(detectLanguage("unix script for factorial", null), "bash");
+  assert.strictEqual(detectLanguage("dpos linux me prime number check karo", null), "bash");
+  assert.strictEqual(detectLanguage("dps terminal script calculator", null), "bash");
+  assert.strictEqual(detectLanguage("dpos linux program in java", null), "java");
+  assert.strictEqual(detectLanguage("producer consumer problem using semaphore dpos", null), "c");
 });
 test("explicit language still wins over DPOS topic", () => {
   assert.strictEqual(detectLanguage("producer consumer problem in java", null), "java");

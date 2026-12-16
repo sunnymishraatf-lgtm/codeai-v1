@@ -76,8 +76,9 @@ const DPOS_WORDS = [
 ];
 
 const SHELL_WORDS = [
-  "bash", "shell", "shell script", "shell scripting",
-  "linux command", "linux commands", "awk",
+  "bash", "shell", "shell script", "shell scripting", "shell program",
+  "linux script", "unix script", "linux shell", "unix shell",
+  "linux command", "linux commands", "awk", "sed", "grep",
 ];
 
 const KEYWORD_MAP = [
@@ -123,6 +124,16 @@ function detectLanguage(prompt, filename) {
   }
   const lower = (prompt || "").toLowerCase();
   for (const entry of KEYWORD_MAP) {
+    // DPOS + Linux/Unix/script means a Bash script, not C. This sits
+    // at the shell entry, after explicit languages above it, so
+    // "dpos linux program in java" still stays Java.
+    if (
+      entry.lang === "bash" &&
+      isDposTopic(lower) &&
+      /\b(linux|unix|script|terminal)\b/.test(lower)
+    ) {
+      return "bash";
+    }
     if (entry.substrings.some((kw) => lower.includes(kw))) {
       return entry.lang;
     }
@@ -178,7 +189,11 @@ function isDposTopic(prompt) {
 }
 
 function isShellTopic(prompt) {
-  return matchesAnyWord(prompt, SHELL_WORDS);
+  if (matchesAnyWord(prompt, SHELL_WORDS)) return true;
+  return (
+    isDposTopic(prompt) &&
+    /\b(linux|unix|script|terminal)\b/.test((prompt || "").toLowerCase())
+  );
 }
 
 module.exports = {
