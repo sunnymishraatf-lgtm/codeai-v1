@@ -100,7 +100,7 @@ ever served or cached: if every attempt fails, the request returns
 | `RATE_LIMIT_MAX` | `1000` | Global requests per window per IP (high on purpose — see Classroom use) |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Rate limit window (ms) |
 | `GENERATE_RATE_LIMIT` | `500` | Generate requests per minute per IP |
-| `MAX_CONCURRENT_AI` | `10` | Max simultaneous AI provider requests; extras queue |
+| `MAX_CONCURRENT_AI` | `20` | Max simultaneous AI provider requests; extras queue |
 | `QUEUE_TIMEOUT_MS` | `30000` | Max queue wait before a friendly HTTP 503 |
 | `CACHE_TTL` | `3600` | Cache TTL in seconds |
 | `API_SECRET_KEY` | *(none)* | Optional API key for auth |
@@ -117,7 +117,7 @@ concurrent students):
   so per-IP rate limits are set high (1000/min global, 500/min
   generate). A low per-IP limit would block the entire class after a
   few questions.
-- **Concurrency cap:** at most `MAX_CONCURRENT_AI` (default 10) AI
+- **Concurrency cap:** at most `MAX_CONCURRENT_AI` (default 20) AI
   requests run at once; the rest queue for up to `QUEUE_TIMEOUT_MS`
   (default 30s) and then get a friendly HTTP 503 instead of hanging.
 - **Cache + request coalescing:** identical question+language requests

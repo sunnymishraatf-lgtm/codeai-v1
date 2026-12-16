@@ -61,7 +61,7 @@ class Semaphore {
 }
 
 const aiSemaphore = new Semaphore(
-  parseInt(process.env.MAX_CONCURRENT_AI || "10", 10),
+  parseInt(process.env.MAX_CONCURRENT_AI || "20", 10),
   parseInt(process.env.QUEUE_TIMEOUT_MS || "30000", 10)
 );
 
